@@ -1,0 +1,1 @@
+export{default}from"./astro-Bg0pAFsx.js";

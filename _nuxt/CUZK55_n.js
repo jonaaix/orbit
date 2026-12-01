@@ -1,0 +1,1 @@
+import{$r as e,U as t,vi as n,xi as r}from"#entry";var i={},a={class:`bg-muted`};function o(t,i){return n(),e(`thead`,a,[r(t.$slots,`default`)])}var s=Object.assign(t(i,[[`render`,o]]),{__name:`ProseThead`});export{s as default};
