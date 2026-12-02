@@ -1,1 +1,0 @@
-import{$r as e,U as t,vi as n,xi as r}from"#entry";var i={},a={class:`text-highlighted scroll-mt-[calc(24px+45px+var(--ui-header-height))] lg:scroll-mt-[calc(24px+var(--ui-header-height))] mt-4 mb-1 text-base font-semibold`};function o(t,i){return n(),e(`h4`,a,[r(t.$slots,`default`)])}var s=Object.assign(t(i,[[`render`,o]]),{__name:`ProseH4`});export{s as default};

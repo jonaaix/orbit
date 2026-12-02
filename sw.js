@@ -229,15 +229,24 @@ self.addEventListener('push', (event) => {
         body: data.body || '',
         tag: data.conversationId,
         icon: `${scope}icons/icon-192.png`,
-        data: { target: `${scope}${server}#/c/${data.conversationId || ''}` },
+        data: { target: `${scope}${server}#/c/${data.conversationId || ''}`, serverRef: data.hubRef || null, conversationId: data.conversationId || null },
     }));
 });
 
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
-    const target = (event.notification.data && event.notification.data.target) || self.registration.scope;
+    const data = event.notification.data || {};
+    const target = data.target || self.registration.scope;
     event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
         const open = windows[0];
-        return open ? open.navigate(target).then(client => client && client.focus()) : self.clients.openWindow(target);
+        if (!open) {
+            return self.clients.openWindow(target);
+        }
+        if (data.conversationId) {
+            // Navigating an open home-screen app on iOS leaves it black, so the open window routes itself.
+            open.postMessage({ type: 'open-conversation', serverRef: data.serverRef || null, conversationId: data.conversationId });
+            return open.focus();
+        }
+        return open.navigate(target).then(client => client && client.focus());
     }));
 });
