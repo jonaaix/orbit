@@ -1,1 +1,0 @@
-export{o as createArchitectureServices}from"./CATCiCYS.js";import"./DOgfUG1a.js";
