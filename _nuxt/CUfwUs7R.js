@@ -1,0 +1,1 @@
+import{J as e,Si as t,Vi as n,Wi as r}from"#entry";var i={},a={class:`list-decimal ps-6 marker:text-muted my-3`};function o(e,i){return n(),t(`ol`,a,[r(e.$slots,`default`)])}var s=Object.assign(e(i,[[`render`,o]]),{__name:`ProseOl`});export{s as default};

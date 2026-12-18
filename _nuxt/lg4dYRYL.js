@@ -1,1 +1,0 @@
-import{Bi as e,J as t,Ui as n,xi as r}from"#entry";var i={},a={class:`ps-1.5 [&>ul]:my-0 my-1 leading-6.5`};function o(t,i){return e(),r(`li`,a,[n(t.$slots,`default`)])}var s=Object.assign(t(i,[[`render`,o]]),{__name:`ProseLi`});export{s as default};
