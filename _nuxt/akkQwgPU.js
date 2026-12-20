@@ -1,1 +1,0 @@
-import{J as e,Si as t,Vi as n,Wi as r}from"#entry";var i={},a={class:`border-s-4 border-accented ps-4 italic my-3`};function o(e,i){return n(),t(`blockquote`,a,[r(e.$slots,`default`)])}var s=Object.assign(e(i,[[`render`,o]]),{__name:`ProseBlockquote`});export{s as default};

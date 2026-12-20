@@ -1,0 +1,1 @@
+import{Ci as e,Gi as t,Hi as n,J as r}from"#entry";var i={},a={class:`text-pretty my-3 leading-6.5`};function o(r,i){return n(),e(`p`,a,[t(r.$slots,`default`)])}var s=Object.assign(r(i,[[`render`,o]]),{__name:`ProseP`});export{s as default};

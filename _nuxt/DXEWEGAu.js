@@ -1,0 +1,1 @@
+import{Ci as e,Hi as t,J as n}from"#entry";var r={},i={class:`border-t border-default my-6`};function a(n,r){return t(),e(`hr`,i)}var o=Object.assign(n(r,[[`render`,a]]),{__name:`ProseHr`});export{o as default};
