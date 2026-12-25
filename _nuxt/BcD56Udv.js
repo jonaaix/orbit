@@ -1,0 +1,1 @@
+import{J as e,Ti as t,Wi as n,qi as r}from"#entry";var i=Object.assign(e({},[[`render`,function(e,i){return n(),t(`tbody`,null,[r(e.$slots,`default`)])}]]),{__name:`ProseTbody`});export{i as default};
