@@ -1,0 +1,1 @@
+import{J as e,Ki as t,Ui as n,wi as r}from"#entry";var i={},a={class:`font-semibold text-sm border-e border-b first:border-s border-t border-muted px-3 py-2 text-start`},o=Object.assign(e(i,[[`render`,function(e,i){return n(),r(`th`,a,[t(e.$slots,`default`)])}]]),{__name:`ProseTh`});export{o as default};

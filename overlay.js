@@ -1,9 +1,15 @@
 (() => {
-    if (window.top !== window.self || document.getElementById('agent-chat-overlay')) {
+    if (window.top !== window.self || window.agentChatOverlayStarting || document.getElementById('agent-chat-overlay')) {
         return;
     }
+    // The page may carry the script twice, from the app and from its container; the panel itself only appears after a request.
+    window.agentChatOverlayStarting = true;
+    window.agentChatOverlayStop?.();
 
     const STORAGE_KEY = 'agent-chat-overlay';
+    const ACCOUNT_KEY = 'agent-chat-overlay-account';
+    const APP_DOOR = '/_orbit-agent/sign-in';
+    const MAX_SESSION_REFS = 50;
     const DEFAULT_WIDTH = 440;
     const MIN_WIDTH = 360;
     const MAX_SHARE = 0.7;
@@ -26,14 +32,16 @@
         close: 'm8.25 4.5 7.5 7.5-7.5 7.5',
     };
 
-    const chatAddress = new URL('./?embedded', document.currentScript.src);
-    if (document.currentScript.dataset.title) {
-        chatAddress.searchParams.set('t', document.currentScript.dataset.title);
+    const { src: scriptUrl, dataset: options } = document.currentScript;
+    const chatAddress = new URL('./?embedded', scriptUrl);
+    if (options.title) {
+        chatAddress.searchParams.set('t', options.title);
     }
     const chatUrl = chatAddress.href;
     const chatOrigin = new URL(chatUrl).origin;
-    const signInUrl = document.currentScript.dataset.signIn ? new URL(document.currentScript.dataset.signIn, location.href).href : null;
-    const newTabUrl = signInUrl || new URL('./', document.currentScript.src).href;
+    const doorUrl = new URL(options.door || APP_DOOR, location.href).href;
+    let signInUrl = options.signIn ? new URL(options.signIn, location.href).href : null;
+    const appDecides = !signInUrl;
 
     function readState() {
         try {
@@ -53,6 +61,74 @@
         catch {
             // Blocked storage only costs remembering the panel across reloads.
         }
+    }
+
+    function readAccount() {
+        const none = { person: null, sessionRefs: [], endedRefs: [], signedIn: false };
+        try {
+            return { ...none, ...JSON.parse(localStorage.getItem(ACCOUNT_KEY) || '{}') };
+        }
+        catch {
+            return none;
+        }
+    }
+
+    function saveAccount(account) {
+        try {
+            localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account));
+        }
+        catch {
+            // Blocked storage only costs signing in to the chat again on every page.
+        }
+    }
+
+    async function askApp() {
+        const response = await fetch(doorUrl, {
+            headers: { 'accept': 'application/json', 'x-requested-with': 'XMLHttpRequest' },
+            cache: 'no-store',
+            redirect: 'manual',
+        }).catch(() => null);
+        if (!response || response.status === 429 || response.status >= 500) {
+            return { kind: 'unreachable' };
+        }
+        const answer = response.ok ? await response.json().catch(() => null) : null;
+        if (answer?.orbit !== true) {
+            return { kind: 'standalone' };
+        }
+        return { kind: 'integrated', person: answer.person == null ? null : String(answer.person), sessionRef: answer.session ? String(answer.session) : null };
+    }
+
+    async function endSessions() {
+        const { endedRefs } = readAccount();
+        if (!endedRefs.length) {
+            return;
+        }
+        const response = await fetch(new URL('./api/auth/app-sign-out', scriptUrl), {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ sessionRefs: endedRefs }),
+            credentials: 'omit',
+            keepalive: true,
+        }).catch(() => null);
+        if (response?.ok) {
+            const account = readAccount();
+            saveAccount({ ...account, endedRefs: account.endedRefs.filter(ref => !endedRefs.includes(ref)) });
+        }
+    }
+
+    function followApp(person, sessionRef) {
+        const known = readAccount();
+        const changed = known.person !== person;
+        const account = changed
+            ? { person, sessionRefs: [], endedRefs: [...known.endedRefs, ...known.sessionRefs].slice(-MAX_SESSION_REFS), signedIn: false }
+            : known;
+        if (person !== null && sessionRef && !account.sessionRefs.includes(sessionRef)) {
+            account.sessionRefs = [...account.sessionRefs, sessionRef].slice(-MAX_SESSION_REFS);
+            account.signedIn = false;
+        }
+        saveAccount(account);
+        void endSessions();
+        return changed;
     }
 
     function clampWidth(width) {
@@ -148,8 +224,13 @@
     let frame = null;
     let signInTried = false;
     let chatHasControls = false;
+    let shown = false;
+    let latestCheck = 0;
+    const listening = new AbortController();
+    const listen = { signal: listening.signal };
 
     function sendHost() {
+        const newTabUrl = signInUrl || new URL('./', scriptUrl).href;
         frame.contentWindow.postMessage({ type: 'agent-chat:host', newTabUrl }, chatOrigin);
     }
     let iconOnly = false;
@@ -165,6 +246,9 @@
         }
         else if (type === 'agent-chat:controls') {
             chatHasControls = true;
+            if (appDecides && signInTried) {
+                saveAccount({ ...readAccount(), signedIn: true });
+            }
             sendHost();
             render();
         }
@@ -176,7 +260,7 @@
             saveState();
             render();
         }
-    });
+    }, listen);
 
     function fullScreen() {
         return window.innerWidth < FULL_SCREEN_BELOW;
@@ -186,7 +270,8 @@
         state.width = clampWidth(state.width);
         if (state.open && !frame) {
             frame = document.createElement('iframe');
-            frame.src = chatUrl;
+            signInTried = appDecides && signInUrl !== null && !readAccount().signedIn;
+            frame.src = signInTried ? signInUrl : chatUrl;
             frame.allow = 'microphone; clipboard-write; autoplay';
             panel.append(frame);
         }
@@ -238,20 +323,87 @@
         saveState();
     });
 
-    function show(settings) {
-        if (settings?.enabled === false) {
-            return;
+    function closeChat() {
+        frame?.remove();
+        frame = null;
+        chatHasControls = false;
+    }
+
+    function show() {
+        if (!shown) {
+            shown = true;
+            document.head.append(pageShift);
+            document.body.append(host);
         }
-        iconOnly = settings?.iconOnly === true;
-        document.head.append(pageShift);
-        document.body.append(host);
-        window.addEventListener('resize', render);
         render();
     }
 
+    function hide() {
+        shown = false;
+        closeChat();
+        host.remove();
+        pageShift.remove();
+    }
+
+    function stop() {
+        listening.abort();
+        hide();
+    }
+
+    async function check(settings) {
+        const number = ++latestCheck;
+        const answer = appDecides ? await askApp() : { kind: 'standalone' };
+        const { enabled, iconOnly: small } = await settings;
+        if (number !== latestCheck || listening.signal.aborted) {
+            return;
+        }
+        window.agentChatOverlayStarting = false;
+        iconOnly = small;
+        if (answer.kind === 'unreachable') {
+            return;
+        }
+        if (answer.kind === 'integrated') {
+            signInUrl = doorUrl;
+            if (followApp(answer.person, answer.sessionRef)) {
+                closeChat();
+            }
+            if (answer.person === null) {
+                hide();
+                return;
+            }
+        }
+        if (enabled) {
+            show();
+        }
+    }
+
     // Shown only once the settings are known, so a widget switched off in the chat never flashes up.
-    fetch(new URL('./api/overlay', document.currentScript?.src ?? chatUrl))
+    const settings = fetch(new URL('./api/overlay', scriptUrl))
         .then(response => response.ok ? response.json() : null)
         .catch(() => null)
-        .then(show);
+        .then(answer => ({ enabled: answer?.enabled !== false, iconOnly: answer?.iconOnly === true }));
+
+    function checkAgain() {
+        // The page replaced its body, which took the panel along; the script on the new body brings its own.
+        if (shown && !host.isConnected) {
+            stop();
+            return;
+        }
+        void check(settings);
+    }
+
+    window.agentChatOverlayStop = stop;
+    window.addEventListener('resize', () => shown && render(), listen);
+    if (appDecides) {
+        let checkedPath = location.pathname;
+        document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && checkAgain(), listen);
+        window.addEventListener('pageshow', event => event.persisted && checkAgain(), listen);
+        window.navigation?.addEventListener('currententrychange', () => {
+            if (location.pathname !== checkedPath) {
+                checkedPath = location.pathname;
+                checkAgain();
+            }
+        }, listen);
+    }
+    void check(settings);
 })();

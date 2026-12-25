@@ -1,2 +1,0 @@
-//# allFunctionsCalledOnLoad
-import{ir as e,ur as t}from"#entry";function n(n){function r(r,i){return t(e(n,`saved/messages/${r}/snippets`),{method:`POST`,body:{text:i}})}async function i(r){await t(e(n,`saved/messages/${r.messageId}/snippets/${r.id}`),{method:`DELETE`})}return{save:r,remove:i}}export{n as t};
