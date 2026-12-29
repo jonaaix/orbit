@@ -1,0 +1,1 @@
+import{Oa as e,fi as t,ja as n,la as r}from"#entry";var i={},a={class:`text-highlighted scroll-mt-[calc(45px+var(--ui-header-height))] lg:scroll-mt-(--ui-header-height) mt-6 mb-3 text-xl font-semibold`},o=Object.assign(t(i,[[`render`,function(t,i){return e(),r(`h1`,a,[n(t.$slots,`default`)])}]]),{__name:`ProseH1`});export{o as default};

@@ -1,0 +1,1 @@
+import{Oa as e,fi as t,ja as n,la as r}from"#entry";var i={},a={class:`text-pretty my-3 leading-6.5`},o=Object.assign(t(i,[[`render`,function(t,i){return e(),r(`p`,a,[n(t.$slots,`default`)])}]]),{__name:`ProseP`});export{o as default};

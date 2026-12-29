@@ -1,1 +1,0 @@
-import{Ca as e,ba as t,oi as n,ta as r}from"#entry";var i=Object.assign(n({},[[`render`,function(n,i){return t(),r(`em`,null,[e(n.$slots,`default`)])}]]),{__name:`ProseEm`});export{i as default};
