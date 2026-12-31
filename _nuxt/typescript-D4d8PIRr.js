@@ -1,0 +1,1 @@
+export{t as default}from"./typescript-jNu5D6we.js";
